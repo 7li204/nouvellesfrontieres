@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MyJob – Chef de chantier</title>
+<style>
+/* ========== RESET & BASE ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --black:   #0F0F1A;
+  --dark:    #1A1A2E;
+  --dark2:   #252545;
+  --yellow:  #F5C518;
+  --yellow2: #D4A800;
+  --white:   #FFFFFF;
+  --bg:      #F0F2F5;
+  --gray:    #718096;
+  --gray-l:  #E2E8F0;
+  --green:   #2F855A;
+  --green-l: #C6F6D5;
+  --blue:    #2B6CB0;
+  --blue-l:  #BEE3F8;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--dark);
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========== FAUSSE BARRE DE STATUT ========== */
+.status-bar {
+  background: var(--black);
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.sb-time { font-size: 15px; font-weight: 700; color: white; }
+.sb-center { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.45); letter-spacing: 0.5px; }
+.sb-icons { display: flex; align-items: center; gap: 5px; color: white; }
+.sb-signal {
+  display: flex; gap: 2px; align-items: flex-end; height: 14px;
+}
+.sb-signal span {
+  width: 3px; background: white; border-radius: 1px;
+}
+.sb-signal span:nth-child(1) { height: 5px; }
+.sb-signal span:nth-child(2) { height: 8px; }
+.sb-signal span:nth-child(3) { height: 11px; }
+.sb-signal span:nth-child(4) { height: 14px; }
+.sb-battery {
+  width: 22px; height: 12px; border: 1.5px solid rgba(255,255,255,0.7);
+  border-radius: 3px; position: relative; display: flex; align-items: center; padding: 1.5px;
+}
+.sb-battery::after {
+  content: '';
+  position: absolute;
+  right: -4px;
+  width: 2px; height: 5px;
+  background: rgba(255,255,255,0.6);
+  border-radius: 0 1px 1px 0;
+}
+.sb-battery-fill {
+  width: 80%; height: 100%; background: #4ADE80; border-radius: 1px;
+}
+
+/* ========== HEADER ========== */
+.app-header {
+  background: var(--dark);
+  padding: 14px 20px 22px;
+  color: white;
+}
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo-badge {
+  width: 38px; height: 38px;
+  background: var(--yellow);
+  border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  box-shadow: 0 2px 10px rgba(245,197,24,0.45);
+}
+.logo-name { font-size: 24px; font-weight: 900; letter-spacing: -0.5px; }
+.logo-role { font-size: 11px; color: rgba(255,255,255,0.45); text-transform: uppercase; letter-spacing: 0.8px; margin-top: 1px; }
+.notif-btn {
+  width: 38px; height: 38px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; cursor: pointer; position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+.notif-dot {
+  position: absolute; top: 7px; right: 7px;
+  width: 8px; height: 8px;
+  background: var(--yellow); border-radius: 50%;
+  border: 2px solid var(--dark);
+}
+.site-pill {
+  margin-top: 16px;
+  background: rgba(245,197,24,0.1);
+  border: 1px solid rgba(245,197,24,0.22);
+  border-radius: 14px;
+  padding: 11px 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.pulse-dot {
+  width: 8px; height: 8px;
+  background: var(--yellow); border-radius: 50%; flex-shrink: 0;
+  animation: pulse-ring 1.8s ease-in-out infinite;
+}
+@keyframes pulse-ring {
+  0%,100% { box-shadow: 0 0 0 0 rgba(245,197,24,0.5); opacity:1; }
+  50%      { box-shadow: 0 0 0 6px rgba(245,197,24,0); opacity:0.7; }
+}
+.site-label { font-size: 10px; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 0.7px; }
+.site-name  { font-size: 15px; font-weight: 700; color: white; margin-top: 1px; }
+.site-status { font-size: 11px; color: rgba(245,197,24,0.8); font-weight: 700; margin-left: auto; }
+
+/* ========== CONTENU ========== */
+.content { padding: 14px 14px 0; }
+
+/* ========== CARTES ========== */
+.card {
+  background: white;
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 4px rgba(15,15,26,0.07), 0 4px 16px rgba(15,15,26,0.04);
+}
+.card-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 18px;
+}
+.card-ico {
+  width: 34px; height: 34px;
+  background: rgba(245,197,24,0.12);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+}
+.card-title { font-size: 17px; font-weight: 800; color: var(--dark); }
+
+/* ========== FORMULAIRE ========== */
+.fg { margin-bottom: 14px; }
+.lbl {
+  display: block;
+  font-size: 11px; font-weight: 700;
+  color: var(--gray);
+  text-transform: uppercase; letter-spacing: 0.6px;
+  margin-bottom: 6px;
+}
+.fsel {
+  width: 100%; padding: 13px 36px 13px 14px;
+  border: 1.5px solid var(--gray-l);
+  border-radius: 12px;
+  font-size: 15px; color: var(--dark);
+  background: #FAFAFA;
+  font-family: inherit;
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23718096' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+}
+.fsel:focus { outline: none; border-color: var(--yellow); }
+
+.frow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.frow .fg { margin-bottom: 0; }
+
+.f-display {
+  padding: 13px 14px;
+  border: 1.5px solid var(--gray-l);
+  border-radius: 12px;
+  font-size: 15px; color: var(--dark);
+  background: #FAFAFA;
+  display: flex; align-items: center; gap: 8px;
+}
+
+.price-box {
+  padding: 13px 14px;
+  background: rgba(245,197,24,0.08);
+  border: 1.5px solid rgba(245,197,24,0.3);
+  border-radius: 12px;
+  font-size: 21px; font-weight: 900; color: var(--dark);
+}
+
+/* Stepper */
+.stepper { display: flex; align-items: center; gap: 14px; }
+.step-btn {
+  width: 42px; height: 42px;
+  border: 1.5px solid var(--gray-l);
+  border-radius: 12px;
+  background: white; font-size: 20px; font-weight: 700;
+  color: var(--dark); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.step-btn:active { transform: scale(0.9); background: var(--yellow); border-color: var(--yellow); }
+.step-n { font-size: 24px; font-weight: 900; color: var(--dark); min-width: 32px; text-align: center; }
+.step-u { font-size: 13px; color: var(--gray); }
+
+/* ========== BOUTONS ========== */
+.btn {
+  width: 100%; padding: 16px;
+  border: none; border-radius: 14px;
+  font-size: 16px; font-weight: 800;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all 0.2s; font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { transform: scale(0.97); }
+.btn-y  { background: var(--yellow); color: var(--dark); }
+.btn-y:hover { background: var(--yellow2); }
+.btn-g  { background: #38A169; color: white; }
+.btn-o  { background: transparent; border: 1.5px solid var(--gray-l); color: var(--gray); }
+
+/* ========== BANNIÈRE STATUT ========== */
+.status-banner {
+  background: linear-gradient(140deg, var(--dark) 0%, #252555 100%);
+  border-radius: 18px; padding: 20px;
+  margin-bottom: 14px;
+  display: none;
+}
+.status-banner.show { display: block; animation: fadeUp 0.4s ease; }
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+@keyframes popIn {
+  from { opacity:0; transform:scale(0.93); }
+  to   { opacity:1; transform:scale(1); }
+}
+
+.banner-lbl {
+  font-size: 10px; font-weight: 800;
+  color: var(--yellow); text-transform: uppercase;
+  letter-spacing: 1px; margin-bottom: 12px;
+}
+.st-line {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.st-line:last-child { border-bottom: none; }
+.st-ico {
+  width: 30px; height: 30px; flex-shrink: 0;
+  background: rgba(245,197,24,0.14);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; margin-top: 1px;
+}
+.st-txt { font-size: 13px; color: rgba(255,255,255,0.82); font-weight: 500; line-height: 1.4; }
+.st-txt strong { color: var(--yellow); font-weight: 800; }
+
+/* ========== SECTION OUVRIERS ========== */
+.workers-wrap { display: none; }
+.workers-wrap.show { display: block; animation: fadeUp 0.4s ease; }
+
+.sec-lbl {
+  font-size: 11px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.8px;
+  color: var(--gray); margin-bottom: 10px;
+}
+
+/* Carte ouvrier */
+.wcard {
+  background: white; border-radius: 16px; padding: 16px;
+  margin-bottom: 12px;
+  border: 1.5px solid var(--gray-l);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.wcard.sel {
+  border-color: #38A169;
+  box-shadow: 0 2px 12px rgba(56,161,105,0.15);
+}
+.w-top { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.avatar {
+  width: 50px; height: 50px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; position: relative; flex-shrink: 0;
+}
+.av1 { background: linear-gradient(135deg, #1A1A2E, #3A4A6B); }
+.av2 { background: linear-gradient(135deg, #2D3561, #4A6090); }
+.av3 { background: linear-gradient(135deg, #3D2B1F, #7A5040); }
+.av-check {
+  position: absolute; bottom: -3px; right: -3px;
+  width: 17px; height: 17px;
+  background: #38A169; border-radius: 50%;
+  border: 2.5px solid white;
+  font-size: 8px; color: white;
+  display: flex; align-items: center; justify-content: center;
+}
+.w-name { font-size: 15px; font-weight: 800; color: var(--dark); }
+.w-job  { font-size: 12px; color: var(--gray); margin-top: 2px; }
+.w-stats { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.stat-c { display: flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; color: var(--dark); }
+.dist-c {
+  background: #EDF2F7; padding: 2px 8px;
+  border-radius: 6px; font-size: 11px; font-weight: 700; color: #4A5568;
+}
+
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.tag {
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.tag-visa { background: linear-gradient(135deg, #0F0F1A, #252555); color: var(--yellow); }
+.tag-g    { background: var(--green-l); color: var(--green); }
+.tag-b    { background: var(--blue-l);  color: var(--blue); }
+.tag-y    { background: rgba(245,197,24,0.14); color: #92660A; }
+
+.sel-btn {
+  width: 100%; padding: 12px;
+  border: none; border-radius: 12px;
+  font-size: 14px; font-weight: 800;
+  cursor: pointer; font-family: inherit;
+  background: var(--yellow); color: var(--dark);
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.sel-btn:active { transform: scale(0.97); }
+.sel-btn.done { background: #38A169; color: white; }
+
+/* ========== CONFIRMATION ========== */
+.confirm-card {
+  background: linear-gradient(135deg, #1A4731, #276749, #38A169);
+  border-radius: 18px; padding: 24px;
+  margin-bottom: 14px; color: white;
+  text-align: center; display: none;
+}
+.confirm-card.show { display: block; animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+.c-ico   { font-size: 44px; margin-bottom: 10px; }
+.c-title { font-size: 21px; font-weight: 900; margin-bottom: 4px; }
+.c-sub   { font-size: 13px; color: rgba(255,255,255,0.72); margin-bottom: 18px; }
+.c-list  { text-align: left; }
+.c-item  {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.12);
+  font-size: 13px; color: rgba(255,255,255,0.9); line-height: 1.4;
+}
+.c-item:last-child { border-bottom: none; }
+.c-item-ico { flex-shrink: 0; margin-top: 1px; }
+
+/* ========== NOTATION ========== */
+.rating-wrap { display: none; }
+.rating-wrap.show { display: block; animation: fadeUp 0.4s ease; }
+
+.criterion { margin-bottom: 18px; }
+.crit-lbl { font-size: 13px; font-weight: 700; color: #4A5568; margin-bottom: 8px; }
+.stars-row { display: flex; gap: 4px; }
+.star {
+  font-size: 30px; background: none; border: none;
+  cursor: pointer; color: #CBD5E0;
+  transition: color 0.1s, transform 0.1s;
+  -webkit-tap-highlight-color: transparent;
+  line-height: 1; padding: 0;
+}
+.star.lit { color: var(--yellow); }
+.star:active { transform: scale(1.3); }
+
+/* ========== NAV BAS ========== */
+.bottom-nav {
+  background: white;
+  border-top: 1px solid var(--gray-l);
+  padding: 8px 0 20px;
+  display: flex; justify-content: space-around;
+  position: sticky; bottom: 0; z-index: 50;
+}
+.nav-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  font-size: 9px; font-weight: 700;
+  color: #A0AEC0; text-transform: uppercase; letter-spacing: 0.3px;
+  cursor: pointer; padding: 4px 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-btn.active { color: var(--dark); }
+.nav-ico { font-size: 22px; }
+
+.spacer { height: 16px; }
+</style>
+</head>
+<body>
+
+<!-- ====== BARRE DE STATUT ====== -->
+<div class="status-bar">
+  <span class="sb-time">9:41</span>
+  <span class="sb-center">MyJob</span>
+  <div class="sb-icons">
+    <div class="sb-signal">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <div class="sb-battery"><div class="sb-battery-fill"></div></div>
+  </div>
+</div>
+
+<!-- ====== HEADER ====== -->
+<div class="app-header">
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-badge">⛑️</div>
+      <div>
+        <div class="logo-name">MyJob</div>
+        <div class="logo-role">Chef de chantier</div>
+      </div>
+    </div>
+    <div class="notif-btn">🔔<div class="notif-dot"></div></div>
+  </div>
+  <div class="site-pill">
+    <div class="pulse-dot"></div>
+    <div>
+      <div class="site-label">Chantier actif</div>
+      <div class="site-name">📍 Cocody — Riviera 3</div>
+    </div>
+    <div class="site-status">EN COURS</div>
+  </div>
+</div>
+
+<!-- ====== CONTENU ====== -->
+<div class="content">
+
+  <!-- FORMULAIRE MISSION -->
+  <div class="card" id="formCard">
+    <div class="card-head">
+      <div class="card-ico">📋</div>
+      <div class="card-title">Créer une mission</div>
+    </div>
+
+    <div class="fg">
+      <label class="lbl">Métier recherché</label>
+      <select class="fsel" id="metier">
+        <option>🧱 Maçon</option>
+        <option>🔩 Ferrailleur</option>
+        <option>🪣 Manœuvre</option>
+        <option>🏗️ Carreleur</option>
+        <option>⚡ Électricien</option>
+      </select>
+    </div>
+
+    <div class="fg">
+      <label class="lbl">Niveau requis</label>
+      <select class="fsel">
+        <option>Base</option>
+        <option selected>Confirmé</option>
+        <option>Expert</option>
+        <option>Chef d'équipe</option>
+      </select>
+    </div>
+
+    <div class="fg">
+      <label class="lbl">Nombre d'ouvriers</label>
+      <div class="stepper">
+        <button class="step-btn" onclick="changeCount(-1)">−</button>
+        <div class="step-n" id="wcount">3</div>
+        <button class="step-btn" onclick="changeCount(1)">+</button>
+        <span class="step-u">ouvrier(s)</span>
+      </div>
+    </div>
+
+    <div class="frow">
+      <div class="fg">
+        <label class="lbl">Date / Heure</label>
+        <select class="fsel">
+          <option>Demain 7h00</option>
+          <option>Demain 8h00</option>
+          <option>J+2 — 7h00</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label class="lbl">Durée</label>
+        <select class="fsel">
+          <option>1 jour</option>
+          <option selected>3 jours</option>
+          <option>1 semaine</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="fg">
+      <label class="lbl">Prix proposé / jour</label>
+      <div class="price-box">12 000 FCFA</div>
+    </div>
+
+    <div class="fg">
+      <label class="lbl">Lieu de la mission</label>
+      <div class="f-display">📍 Cocody — Riviera 3</div>
+    </div>
+
+    <button class="btn btn-y" id="publishBtn" onclick="publishMission(this)">
+      🚀 Publier la mission
+    </button>
+  </div>
+
+  <!-- STATUT APRÈS PUBLICATION -->
+  <div class="status-banner" id="statusBanner">
+    <div class="banner-lbl">✦ Statut de la mission</div>
+    <div class="st-line">
+      <div class="st-ico">✅</div>
+      <div class="st-txt"><strong>Mission publiée</strong> avec succès · Riviera 3</div>
+    </div>
+    <div class="st-line">
+      <div class="st-ico">👷</div>
+      <div class="st-txt"><strong>3 ouvriers disponibles</strong> à moins de 4 km</div>
+    </div>
+    <div class="st-line">
+      <div class="st-ico">🛡️</div>
+      <div class="st-txt"><strong>Assurance chantier incluse</strong> automatiquement</div>
+    </div>
+    <div class="st-line">
+      <div class="st-ico">💳</div>
+      <div class="st-txt">Paiement sécurisé via <strong>MyJob Pay</strong></div>
+    </div>
+  </div>
+
+  <!-- LISTE OUVRIERS -->
+  <div class="workers-wrap" id="workersWrap">
+    <div class="sec-lbl">👷 Profils correspondants — 3 disponibles</div>
+
+    <!-- Ouvrier 1 -->
+    <div class="wcard" id="wc1">
+      <div class="w-top">
+        <div class="avatar av1">👷<div class="av-check">✓</div></div>
+        <div style="flex:1">
+          <div class="w-name">Kouamé Serge</div>
+          <div class="w-job">Maçon · Confirmé</div>
+          <div class="w-stats">
+            <div class="stat-c">⭐ 4,8<span style="color:var(--gray);font-weight:400">/5</span></div>
+            <div class="stat-c">✅ 126 missions</div>
+            <div class="dist-c">1,2 km</div>
+          </div>
+        </div>
+      </div>
+      <div class="tags">
+        <span class="tag tag-visa">💳 Carte Visa MyJob</span>
+        <span class="tag tag-g">🛡️ Assuré</span>
+        <span class="tag tag-b">✅ ID vérifié</span>
+      </div>
+      <button class="sel-btn" id="sb1" onclick="selectWorker(1, this)">Sélectionner</button>
+    </div>
+
+    <!-- Ouvrier 2 -->
+    <div class="wcard" id="wc2">
+      <div class="w-top">
+        <div class="avatar av2">👷<div class="av-check">✓</div></div>
+        <div style="flex:1">
+          <div class="w-name">Traoré Moussa</div>
+          <div class="w-job">Maçon · Expert</div>
+          <div class="w-stats">
+            <div class="stat-c">⭐ 4,9<span style="color:var(--gray);font-weight:400">/5</span></div>
+            <div class="stat-c">✅ 243 missions</div>
+            <div class="dist-c">2,8 km</div>
+          </div>
+        </div>
+      </div>
+      <div class="tags">
+        <span class="tag tag-visa">💳 Carte Visa MyJob</span>
+        <span class="tag tag-g">🛡️ Assuré</span>
+        <span class="tag tag-y">👑 Chef d'équipe</span>
+      </div>
+      <button class="sel-btn" id="sb2" onclick="selectWorker(2, this)">Sélectionner</button>
+    </div>
+
+    <!-- Ouvrier 3 -->
+    <div class="wcard" id="wc3">
+      <div class="w-top">
+        <div class="avatar av3">👷<div class="av-check">✓</div></div>
+        <div style="flex:1">
+          <div class="w-name">Yao Brice</div>
+          <div class="w-job">Maçon · Base</div>
+          <div class="w-stats">
+            <div class="stat-c">⭐ 4,5<span style="color:var(--gray);font-weight:400">/5</span></div>
+            <div class="stat-c">✅ 52 missions</div>
+            <div class="dist-c">3,9 km</div>
+          </div>
+        </div>
+      </div>
+      <div class="tags">
+        <span class="tag tag-g">🛡️ Assuré</span>
+        <span class="tag tag-b">✅ ID vérifié</span>
+      </div>
+      <button class="sel-btn" id="sb3" onclick="selectWorker(3, this)">Sélectionner</button>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION SÉLECTION -->
+  <div class="confirm-card" id="confirmCard">
+    <div class="c-ico">✅</div>
+    <div class="c-title">Mission confirmée !</div>
+    <div class="c-sub" id="cSub">Kouamé Serge · Maçon confirmé</div>
+    <div class="c-list">
+      <div class="c-item">
+        <span class="c-item-ico">✅</span>
+        <span>Ouvrier sélectionné et confirmé</span>
+      </div>
+      <div class="c-item">
+        <span class="c-item-ico">📱</span>
+        <span>Notification SMS envoyée à l'artisan</span>
+      </div>
+      <div class="c-item">
+        <span class="c-item-ico">🛡️</span>
+        <span>Assurance chantier activée pour toute la durée</span>
+      </div>
+      <div class="c-item">
+        <span class="c-item-ico">💳</span>
+        <span>Paiement sécurisé en attente de validation chantier</span>
+      </div>
+      <div class="c-item">
+        <span class="c-item-ico">📅</span>
+        <span>RDV demain à 7h00 — Riviera 3, Cocody</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTATION DE L'OUVRIER -->
+  <div class="rating-wrap" id="ratingWrap">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico">⭐</div>
+        <div>
+          <div class="card-title">Noter l'ouvrier</div>
+          <div style="font-size:12px;color:var(--gray);margin-top:2px">Mission terminée · Kouamé Serge</div>
+        </div>
+      </div>
+
+      <div class="criterion">
+        <div class="crit-lbl">⏰ Ponctualité</div>
+        <div class="stars-row" id="sr-ponct">
+          <button class="star" onclick="rateStar('ponct',1)">★</button>
+          <button class="star" onclick="rateStar('ponct',2)">★</button>
+          <button class="star" onclick="rateStar('ponct',3)">★</button>
+          <button class="star" onclick="rateStar('ponct',4)">★</button>
+          <button class="star" onclick="rateStar('ponct',5)">★</button>
+        </div>
+      </div>
+
+      <div class="criterion">
+        <div class="crit-lbl">🏗️ Qualité du travail</div>
+        <div class="stars-row" id="sr-qual">
+          <button class="star" onclick="rateStar('qual',1)">★</button>
+          <button class="star" onclick="rateStar('qual',2)">★</button>
+          <button class="star" onclick="rateStar('qual',3)">★</button>
+          <button class="star" onclick="rateStar('qual',4)">★</button>
+          <button class="star" onclick="rateStar('qual',5)">★</button>
+        </div>
+      </div>
+
+      <div class="criterion">
+        <div class="crit-lbl">🦺 Respect de la sécurité</div>
+        <div class="stars-row" id="sr-secu">
+          <button class="star" onclick="rateStar('secu',1)">★</button>
+          <button class="star" onclick="rateStar('secu',2)">★</button>
+          <button class="star" onclick="rateStar('secu',3)">★</button>
+          <button class="star" onclick="rateStar('secu',4)">★</button>
+          <button class="star" onclick="rateStar('secu',5)">★</button>
+        </div>
+      </div>
+
+      <div class="criterion">
+        <div class="crit-lbl">🤝 Comportement sur chantier</div>
+        <div class="stars-row" id="sr-comp">
+          <button class="star" onclick="rateStar('comp',1)">★</button>
+          <button class="star" onclick="rateStar('comp',2)">★</button>
+          <button class="star" onclick="rateStar('comp',3)">★</button>
+          <button class="star" onclick="rateStar('comp',4)">★</button>
+          <button class="star" onclick="rateStar('comp',5)">★</button>
+        </div>
+      </div>
+
+      <button class="btn btn-y" id="rateBtn" onclick="submitRating()" style="margin-top:4px">
+        ✅ Valider la note
+      </button>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+</div>
+
+<!-- ====== NAV BAS ====== -->
+<div class="bottom-nav">
+  <div class="nav-btn active"><div class="nav-ico">🏗️</div><div>Mission</div></div>
+  <div class="nav-btn"><div class="nav-ico">👷</div><div>Ouvriers</div></div>
+  <div class="nav-btn"><div class="nav-ico">📊</div><div>Historique</div></div>
+  <div class="nav-btn"><div class="nav-ico">💳</div><div>Paiements</div></div>
+</div>
+
+<script>
+/* ======== ÉTAT ======== */
+let wcount = 3;
+let selectedId = null;
+const ratings = {};
+
+const workers = {
+  1: { name: 'Kouamé Serge',  job: 'Maçon confirmé' },
+  2: { name: 'Traoré Moussa', job: 'Maçon expert'   },
+  3: { name: 'Yao Brice',     job: 'Maçon base'     }
+};
+
+/* ======== STEPPER ======== */
+function changeCount(d) {
+  wcount = Math.max(1, Math.min(12, wcount + d));
+  document.getElementById('wcount').textContent = wcount;
+}
+
+/* ======== PUBLIER ======== */
+function publishMission(btn) {
+  btn.disabled = true;
+  btn.innerHTML = '⏳ Publication en cours…';
+
+  setTimeout(() => {
+    btn.innerHTML = '✅ Mission publiée !';
+    btn.classList.replace('btn-y', 'btn-g');
+
+    const banner = document.getElementById('statusBanner');
+    banner.classList.add('show');
+
+    setTimeout(() => {
+      const wrap = document.getElementById('workersWrap');
+      wrap.classList.add('show');
+      wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 800);
+  }, 1400);
+}
+
+/* ======== SÉLECTIONNER OUVRIER ======== */
+function selectWorker(id, btn) {
+  if (selectedId !== null) return;
+  selectedId = id;
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Confirmation…';
+
+  setTimeout(() => {
+    btn.textContent = '✅ Sélectionné';
+    btn.classList.add('done');
+    document.getElementById('wc' + id).classList.add('sel');
+
+    const w = workers[id];
+    document.getElementById('cSub').textContent = w.name + ' · ' + w.job;
+
+    const cc = document.getElementById('confirmCard');
+    cc.classList.add('show');
+    cc.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    /* Afficher la notation après délai */
+    setTimeout(() => {
+      const rw = document.getElementById('ratingWrap');
+      rw.classList.add('show');
+    }, 2000);
+  }, 1100);
+}
+
+/* ======== ÉTOILES ======== */
+function rateStar(crit, val) {
+  ratings[crit] = val;
+  const row = document.getElementById('sr-' + crit);
+  Array.from(row.children).forEach((s, i) => {
+    s.classList.toggle('lit', i < val);
+  });
+}
+
+/* ======== SOUMETTRE NOTE ======== */
+function submitRating() {
+  const btn = document.getElementById('rateBtn');
+  const filled = Object.keys(ratings).length;
+
+  if (filled < 4) {
+    btn.textContent = '⚠️ Veuillez noter tous les critères';
+    btn.style.cssText = 'background:#FC8181;color:white';
+    setTimeout(() => {
+      btn.textContent = '✅ Valider la note';
+      btn.style.cssText = '';
+      btn.classList.add('btn-y');
+    }, 2200);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Envoi de la note…';
+
+  setTimeout(() => {
+    btn.textContent = '🎉 Note envoyée avec succès !';
+    btn.classList.replace('btn-y', 'btn-g');
+  }, 1000);
+}
+</script>
+</body>
+</html>

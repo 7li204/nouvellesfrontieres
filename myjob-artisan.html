@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MyJob – Artisan</title>
+<style>
+/* ========== RESET & BASE ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --black:  #0F0F1A;
+  --dark:   #1A1A2E;
+  --dark2:  #252545;
+  --yellow: #F5C518;
+  --gold:   #D4A800;
+  --white:  #FFFFFF;
+  --bg:     #F0F2F5;
+  --gray:   #718096;
+  --gray-l: #E2E8F0;
+  --green:  #2F855A;
+  --green-l:#C6F6D5;
+  --blue:   #2B6CB0;
+  --blue-l: #BEE3F8;
+  --red:    #C53030;
+  --red-l:  #FED7D7;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--dark);
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========== BARRE STATUT ========== */
+.status-bar {
+  background: var(--black);
+  height: 44px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px;
+  position: sticky; top: 0; z-index: 100;
+}
+.sb-time { font-size: 15px; font-weight: 700; color: white; }
+.sb-center { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.4); letter-spacing: 0.5px; }
+.sb-signal { display: flex; gap: 2px; align-items: flex-end; height: 14px; }
+.sb-signal span { width: 3px; background: white; border-radius: 1px; }
+.sb-signal span:nth-child(1) { height: 5px; }
+.sb-signal span:nth-child(2) { height: 8px; }
+.sb-signal span:nth-child(3) { height: 11px; }
+.sb-signal span:nth-child(4) { height: 14px; }
+.sb-battery {
+  width: 22px; height: 12px;
+  border: 1.5px solid rgba(255,255,255,0.7); border-radius: 3px;
+  position: relative; display: flex; align-items: center; padding: 1.5px;
+}
+.sb-battery::after {
+  content:''; position: absolute; right: -4px;
+  width: 2px; height: 5px; background: rgba(255,255,255,0.6); border-radius: 0 1px 1px 0;
+}
+.sb-fill { width: 80%; height: 100%; background: #4ADE80; border-radius: 1px; }
+
+/* ========== HEADER PROFIL ========== */
+.app-header {
+  background: var(--dark);
+  padding: 14px 20px 22px;
+  color: white;
+}
+.header-top { display: flex; align-items: center; justify-content: space-between; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-badge {
+  width: 38px; height: 38px;
+  background: var(--yellow); border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  box-shadow: 0 2px 10px rgba(245,197,24,0.45);
+}
+.logo-name { font-size: 24px; font-weight: 900; letter-spacing: -0.5px; }
+.logo-role { font-size: 11px; color: rgba(255,255,255,0.45); text-transform: uppercase; letter-spacing: 0.8px; margin-top: 1px; }
+.notif-btn {
+  width: 38px; height: 38px;
+  background: rgba(255,255,255,0.08); border-radius: 11px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; cursor: pointer; position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+.notif-dot {
+  position: absolute; top: 7px; right: 7px;
+  width: 8px; height: 8px;
+  background: var(--yellow); border-radius: 50%;
+  border: 2px solid var(--dark);
+}
+
+/* Profil card dans header */
+.profile-pill {
+  margin-top: 16px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex; align-items: center; gap: 14px;
+}
+.profile-av {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: linear-gradient(135deg, #1A1A2E, #3A4A6B);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; flex-shrink: 0; position: relative;
+}
+.profile-av-check {
+  position: absolute; bottom: -3px; right: -3px;
+  width: 18px; height: 18px;
+  background: #38A169; border-radius: 50%;
+  border: 2.5px solid var(--dark);
+  font-size: 9px; color: white;
+  display: flex; align-items: center; justify-content: center;
+}
+.profile-name { font-size: 17px; font-weight: 800; color: white; }
+.profile-job  { font-size: 13px; color: rgba(255,255,255,0.6); margin-top: 2px; }
+.profile-stats {
+  display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap;
+}
+.prof-stat { font-size: 13px; font-weight: 700; color: var(--yellow); }
+.prof-stat-sep { width: 1px; height: 12px; background: rgba(255,255,255,0.2); }
+
+/* ========== CONTENU ========== */
+.content { padding: 14px 14px 0; }
+
+/* ========== CARTE VISA MYJOB ========== */
+.visa-outer { margin-bottom: 14px; }
+.visa-label {
+  font-size: 11px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.8px; color: var(--gray); margin-bottom: 10px;
+}
+.visa-card {
+  background: linear-gradient(135deg, #0D0D20 0%, #1A1A3A 45%, #0A1428 100%);
+  border-radius: 20px;
+  padding: 22px;
+  position: relative; overflow: hidden;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.3);
+  min-height: 200px;
+}
+
+/* Cercles décoratifs */
+.vc-circle {
+  position: absolute; border-radius: 50%;
+  pointer-events: none;
+}
+.vc-c1 {
+  width: 220px; height: 220px;
+  background: radial-gradient(circle, rgba(245,197,24,0.08) 0%, transparent 70%);
+  top: -60px; right: -50px;
+}
+.vc-c2 {
+  width: 160px; height: 160px;
+  background: radial-gradient(circle, rgba(66,120,245,0.06) 0%, transparent 70%);
+  bottom: -50px; left: -30px;
+}
+.vc-line {
+  position: absolute;
+  height: 1px; background: rgba(245,197,24,0.08);
+  left: 0; right: 0;
+}
+.vc-line1 { top: 33%; }
+.vc-line2 { top: 66%; }
+
+/* Contenu carte */
+.vc-top {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 18px; position: relative; z-index: 2;
+}
+.vc-myjob { display: flex; align-items: center; gap: 7px; }
+.vc-myjob-badge {
+  width: 28px; height: 28px;
+  background: var(--yellow); border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+.vc-myjob-name { font-size: 17px; font-weight: 900; color: white; letter-spacing: -0.3px; }
+.visa-logo {
+  font-size: 22px; font-weight: 900; font-style: italic;
+  background: linear-gradient(135deg, #1565C0, #42A5F5);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.5px;
+}
+
+/* Puce EMV + QR */
+.vc-mid {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 20px; position: relative; z-index: 2;
+}
+.emv-chip {
+  width: 42px; height: 32px;
+  background: linear-gradient(135deg, #D4A800 0%, #F5E06B 35%, #C49000 65%, #F5C518 100%);
+  border-radius: 6px; position: relative;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,0.3), 0 1px 3px rgba(0,0,0,0.4);
+}
+.emv-chip::before {
+  content: '';
+  position: absolute; inset: 5px 0;
+  border-top: 1px solid rgba(0,0,0,0.2);
+  border-bottom: 1px solid rgba(0,0,0,0.2);
+}
+.emv-chip::after {
+  content: '';
+  position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 1px; background: rgba(0,0,0,0.15);
+}
+.emv-label { font-size: 9px; color: rgba(255,255,255,0.35); margin-top: 6px; letter-spacing: 0.3px; }
+
+/* QR Code SVG simulé */
+.qr-wrap { text-align: center; }
+.qr-caption { font-size: 9px; color: rgba(255,255,255,0.35); margin-top: 4px; letter-spacing: 0.3px; }
+
+/* Numéro de carte */
+.vc-number {
+  font-size: 16px; font-weight: 700; letter-spacing: 3px;
+  color: rgba(255,255,255,0.9);
+  margin-bottom: 14px; position: relative; z-index: 2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bas de carte */
+.vc-bottom {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  position: relative; z-index: 2;
+}
+.vc-holder-label { font-size: 9px; color: rgba(255,255,255,0.35); letter-spacing: 0.8px; margin-bottom: 2px; text-transform: uppercase; }
+.vc-holder-name  { font-size: 14px; font-weight: 800; color: var(--yellow); letter-spacing: 0.5px; }
+.vc-holder-job   { font-size: 11px; color: rgba(255,255,255,0.55); margin-top: 2px; }
+.vc-exp { text-align: right; }
+.vc-exp-label { font-size: 9px; color: rgba(255,255,255,0.35); letter-spacing: 0.5px; margin-bottom: 2px; }
+.vc-exp-val   { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.8); }
+
+/* Badges sous la carte */
+.card-badges {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;
+}
+.cb {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 11px; border-radius: 20px;
+  font-size: 11px; font-weight: 700;
+}
+.cb-g  { background: var(--green-l); color: var(--green); }
+.cb-b  { background: var(--blue-l);  color: var(--blue); }
+.cb-y  { background: rgba(245,197,24,0.15); color: #92660A; }
+.card-mention {
+  font-size: 11px; color: var(--gray); margin-top: 8px;
+  font-style: italic; line-height: 1.4;
+}
+
+/* ========== CARTES ========== */
+.card {
+  background: white; border-radius: 18px; padding: 20px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 4px rgba(15,15,26,0.07), 0 4px 16px rgba(15,15,26,0.04);
+}
+.card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.card-ico {
+  width: 34px; height: 34px; background: rgba(245,197,24,0.12);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; font-size: 17px;
+}
+.card-title { font-size: 17px; font-weight: 800; color: var(--dark); }
+
+/* ========== MISSION CARD ========== */
+.mission-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(245,197,24,0.1); border: 1px solid rgba(245,197,24,0.25);
+  border-radius: 20px; padding: 5px 12px;
+  font-size: 12px; font-weight: 700; color: #92660A;
+  margin-bottom: 14px;
+}
+.mission-badge .dot { width: 6px; height: 6px; background: var(--yellow); border-radius: 50%; animation: blink 1.4s infinite; }
+@keyframes blink { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+
+.info-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 0; border-bottom: 1px solid #F0F2F5;
+  font-size: 14px;
+}
+.info-row:last-of-type { border-bottom: none; }
+.ir-label { color: var(--gray); font-weight: 500; }
+.ir-value { font-weight: 700; color: var(--dark); text-align: right; }
+.ir-value.yellow { color: #92660A; }
+.ir-value.green  { color: var(--green); }
+
+.mission-guarantees {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  background: #F8F9FA; border-radius: 12px;
+  padding: 12px 14px; margin: 14px 0;
+}
+.guar {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 12px; font-weight: 700; color: var(--green);
+}
+
+.chef-rating {
+  background: rgba(245,197,24,0.07); border: 1px solid rgba(245,197,24,0.2);
+  border-radius: 12px; padding: 10px 14px;
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 16px; font-size: 13px; color: var(--gray);
+}
+.chef-rating strong { color: var(--dark); }
+
+/* Boutons mission */
+.mission-btns { display: flex; gap: 10px; }
+.btn-accept {
+  flex: 2; padding: 15px;
+  background: var(--yellow); color: var(--dark);
+  border: none; border-radius: 14px;
+  font-size: 16px; font-weight: 800; cursor: pointer;
+  font-family: inherit; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-accept:active { transform: scale(0.97); }
+.btn-accept.done { background: #38A169; color: white; }
+.btn-refuse {
+  flex: 1; padding: 15px;
+  background: transparent; color: var(--gray);
+  border: 1.5px solid var(--gray-l); border-radius: 14px;
+  font-size: 15px; font-weight: 700; cursor: pointer;
+  font-family: inherit; transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-refuse:active { transform: scale(0.97); background: var(--red-l); color: var(--red); border-color: var(--red-l); }
+
+/* ========== CONFIRMATION ========== */
+.accept-confirm {
+  background: linear-gradient(135deg, #1A4731, #276749, #38A169);
+  border-radius: 18px; padding: 24px;
+  margin-bottom: 14px; color: white;
+  display: none;
+}
+.accept-confirm.show { display: block; animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+
+@keyframes popIn {
+  from { opacity:0; transform:scale(0.93); }
+  to   { opacity:1; transform:scale(1); }
+}
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+.ac-icon  { font-size: 44px; text-align: center; margin-bottom: 10px; }
+.ac-title { font-size: 21px; font-weight: 900; text-align: center; margin-bottom: 4px; }
+.ac-sub   { font-size: 13px; color: rgba(255,255,255,0.7); text-align: center; margin-bottom: 18px; }
+.ac-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.12);
+  font-size: 13px; color: rgba(255,255,255,0.9); line-height: 1.4;
+}
+.ac-item:last-child { border-bottom: none; }
+.ac-item-ico { flex-shrink: 0; }
+
+/* Montant mis en avant */
+.pay-highlight {
+  background: rgba(255,255,255,0.12);
+  border-radius: 12px; padding: 14px 16px;
+  text-align: center; margin-top: 16px;
+}
+.pay-amount { font-size: 28px; font-weight: 900; color: var(--yellow); }
+.pay-label  { font-size: 12px; color: rgba(255,255,255,0.65); margin-top: 2px; }
+
+/* ========== HISTORIQUE ========== */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.stat-box {
+  background: #F8F9FA; border-radius: 14px; padding: 14px 12px;
+  text-align: center;
+}
+.stat-val   { font-size: 22px; font-weight: 900; color: var(--dark); line-height: 1; }
+.stat-val.yellow { color: var(--gold); }
+.stat-val.green  { color: var(--green); }
+.stat-lbl   { font-size: 11px; color: var(--gray); margin-top: 4px; font-weight: 500; line-height: 1.3; }
+
+.level-bar-wrap {
+  background: #F8F9FA; border-radius: 14px; padding: 14px 16px; margin-top: 4px;
+}
+.level-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.level-current { font-size: 14px; font-weight: 800; color: var(--dark); }
+.level-next    { font-size: 12px; color: var(--gray); }
+.progress-track {
+  background: var(--gray-l); border-radius: 99px; height: 8px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--yellow), var(--gold));
+  border-radius: 99px; width: 62%;
+  transition: width 1s ease;
+}
+.level-hint { font-size: 11px; color: var(--gray); margin-top: 8px; }
+.level-hint strong { color: var(--dark); }
+
+/* ========== NOTATION CHANTIER ========== */
+.rating-wrap { display: none; }
+.rating-wrap.show { display: block; animation: fadeUp 0.4s ease; }
+
+.criterion { margin-bottom: 18px; }
+.crit-lbl  { font-size: 13px; font-weight: 700; color: #4A5568; margin-bottom: 8px; }
+.stars-row { display: flex; gap: 4px; }
+.star {
+  font-size: 30px; background: none; border: none;
+  cursor: pointer; color: #CBD5E0;
+  transition: color 0.1s, transform 0.1s;
+  -webkit-tap-highlight-color: transparent;
+  line-height: 1; padding: 0;
+}
+.star.lit  { color: var(--yellow); }
+.star:active { transform: scale(1.3); }
+
+/* ========== BOUTONS ========== */
+.btn {
+  width: 100%; padding: 16px;
+  border: none; border-radius: 14px;
+  font-size: 16px; font-weight: 800;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all 0.2s; font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active { transform: scale(0.97); }
+.btn-y { background: var(--yellow); color: var(--dark); }
+.btn-g { background: #38A169; color: white; }
+
+/* ========== NAV BAS ========== */
+.bottom-nav {
+  background: white; border-top: 1px solid var(--gray-l);
+  padding: 8px 0 20px;
+  display: flex; justify-content: space-around;
+  position: sticky; bottom: 0; z-index: 50;
+}
+.nav-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  font-size: 9px; font-weight: 700; color: #A0AEC0;
+  text-transform: uppercase; letter-spacing: 0.3px;
+  cursor: pointer; padding: 4px 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-btn.active { color: var(--dark); }
+.nav-ico { font-size: 22px; }
+
+.spacer { height: 16px; }
+</style>
+</head>
+<body>
+
+<!-- ====== BARRE DE STATUT ====== -->
+<div class="status-bar">
+  <span class="sb-time">9:41</span>
+  <span class="sb-center">MyJob</span>
+  <div style="display:flex;align-items:center;gap:6px">
+    <div class="sb-signal">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <div class="sb-battery"><div class="sb-fill"></div></div>
+  </div>
+</div>
+
+<!-- ====== HEADER PROFIL ====== -->
+<div class="app-header">
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-badge">⛑️</div>
+      <div>
+        <div class="logo-name">MyJob</div>
+        <div class="logo-role">Espace artisan</div>
+      </div>
+    </div>
+    <div class="notif-btn">🔔<div class="notif-dot"></div></div>
+  </div>
+
+  <div class="profile-pill">
+    <div class="profile-av">
+      👷<div class="profile-av-check">✓</div>
+    </div>
+    <div>
+      <div class="profile-name">Kouamé Serge</div>
+      <div class="profile-job">Maçon · Confirmé</div>
+      <div class="profile-stats">
+        <div class="prof-stat">⭐ 4,8/5</div>
+        <div class="prof-stat-sep"></div>
+        <div class="prof-stat">126 missions</div>
+        <div class="prof-stat-sep"></div>
+        <div class="prof-stat" style="color:rgba(255,255,255,0.5);font-weight:500">Abidjan</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== CONTENU ====== -->
+<div class="content">
+
+  <!-- ===== CARTE VISA MYJOB ===== -->
+  <div class="visa-outer">
+    <div class="visa-label">💳 Votre carte professionnelle</div>
+
+    <div class="visa-card">
+      <!-- Décorations -->
+      <div class="vc-circle vc-c1"></div>
+      <div class="vc-circle vc-c2"></div>
+      <div class="vc-line vc-line1"></div>
+      <div class="vc-line vc-line2"></div>
+
+      <!-- Top: logo + VISA -->
+      <div class="vc-top">
+        <div class="vc-myjob">
+          <div class="vc-myjob-badge">⛑️</div>
+          <div class="vc-myjob-name">MyJob</div>
+        </div>
+        <div class="visa-logo">VISA</div>
+      </div>
+
+      <!-- Puce + QR -->
+      <div class="vc-mid">
+        <div>
+          <div class="emv-chip"></div>
+          <div class="emv-label">PUCE NFC</div>
+        </div>
+        <div class="qr-wrap">
+          <!-- QR code simulé en SVG -->
+          <svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <!-- Coin haut-gauche -->
+            <rect x="2"  y="2"  width="18" height="18" rx="3" fill="#F5C518" opacity="0.9"/>
+            <rect x="4"  y="4"  width="14" height="14" rx="2" fill="#0D0D20"/>
+            <rect x="7"  y="7"  width="8"  height="8"  rx="1" fill="#F5C518" opacity="0.9"/>
+            <!-- Coin haut-droit -->
+            <rect x="44" y="2"  width="18" height="18" rx="3" fill="#F5C518" opacity="0.9"/>
+            <rect x="46" y="4"  width="14" height="14" rx="2" fill="#0D0D20"/>
+            <rect x="49" y="7"  width="8"  height="8"  rx="1" fill="#F5C518" opacity="0.9"/>
+            <!-- Coin bas-gauche -->
+            <rect x="2"  y="44" width="18" height="18" rx="3" fill="#F5C518" opacity="0.9"/>
+            <rect x="4"  y="46" width="14" height="14" rx="2" fill="#0D0D20"/>
+            <rect x="7"  y="49" width="8"  height="8"  rx="1" fill="#F5C518" opacity="0.9"/>
+            <!-- Modules data -->
+            <rect x="22" y="2"  width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="28" y="2"  width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="36" y="4"  width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="22" y="8"  width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="36" y="8"  width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="28" y="14" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="22" y="22" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="28" y="22" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="34" y="22" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="44" y="22" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="56" y="22" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="22" y="28" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="34" y="28" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="50" y="28" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="56" y="28" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="22" y="34" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="28" y="34" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="44" y="34" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="56" y="34" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="22" y="44" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="34" y="44" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="50" y="44" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="28" y="50" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="34" y="50" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="44" y="50" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="56" y="50" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="28" y="56" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="44" y="56" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+            <rect x="50" y="56" width="4" height="4" rx="1" fill="#F5C518" opacity="0.75"/>
+          </svg>
+          <div class="qr-caption">ID PROFESSIONNEL</div>
+        </div>
+      </div>
+
+      <!-- Numéro de carte -->
+      <div class="vc-number">**** &nbsp; **** &nbsp; **** &nbsp; 2487</div>
+
+      <!-- Identité + date -->
+      <div class="vc-bottom">
+        <div>
+          <div class="vc-holder-label">Titulaire</div>
+          <div class="vc-holder-name">KOUAMÉ SERGE</div>
+          <div class="vc-holder-job">Maçon · Confirmé</div>
+        </div>
+        <div class="vc-exp">
+          <div class="vc-exp-label">VALIDE</div>
+          <div class="vc-exp-val">12/28</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Badges sous la carte -->
+    <div class="card-badges">
+      <span class="cb cb-g">🛡️ Assurance active</span>
+      <span class="cb cb-b">💳 Paiement sécurisé</span>
+      <span class="cb cb-y">✅ Identité vérifiée</span>
+    </div>
+    <div class="card-mention">
+      Support physique de votre identité professionnelle, de votre protection sociale et de vos paiements via MyJob.
+    </div>
+  </div>
+
+  <!-- ===== MISSION DISPONIBLE ===== -->
+  <div class="card" id="missionCard">
+    <div class="card-head">
+      <div class="card-ico">🏗️</div>
+      <div class="card-title">Nouvelle mission</div>
+    </div>
+
+    <div class="mission-badge">
+      <div class="dot"></div>
+      Maçon Confirmé · Disponible maintenant
+    </div>
+
+    <div class="info-row">
+      <span class="ir-label">📍 Lieu</span>
+      <span class="ir-value">Cocody — Riviera 3</span>
+    </div>
+    <div class="info-row">
+      <span class="ir-label">📅 Début</span>
+      <span class="ir-value">Demain à 7h00</span>
+    </div>
+    <div class="info-row">
+      <span class="ir-label">⏱️ Durée</span>
+      <span class="ir-value">3 jours</span>
+    </div>
+    <div class="info-row">
+      <span class="ir-label">💰 Rémunération</span>
+      <span class="ir-value yellow">12 000 FCFA / jour</span>
+    </div>
+    <div class="info-row">
+      <span class="ir-label">💳 Total prévu</span>
+      <span class="ir-value green">36 000 FCFA</span>
+    </div>
+
+    <div class="mission-guarantees">
+      <div class="guar">🛡️ Assurance incluse</div>
+      <div class="guar">💳 Paiement sécurisé</div>
+    </div>
+
+    <div class="chef-rating">
+      ⛑️ Chef de chantier noté &nbsp;<strong>4,7/5</strong>&nbsp; · 38 missions ensemble
+    </div>
+
+    <div class="mission-btns">
+      <button class="btn-accept" id="acceptBtn" onclick="acceptMission(this)">
+        ✅ Accepter la mission
+      </button>
+      <button class="btn-refuse" id="refuseBtn" onclick="refuseMission(this)">
+        ✕ Refuser
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== CONFIRMATION ACCEPTATION ===== -->
+  <div class="accept-confirm" id="acceptConfirm">
+    <div class="ac-icon">🎉</div>
+    <div class="ac-title">Mission acceptée !</div>
+    <div class="ac-sub">Maçon · Cocody Riviera 3 · 3 jours</div>
+
+    <div class="ac-item">
+      <span class="ac-item-ico">📱</span>
+      <span>SMS de confirmation envoyé à votre numéro</span>
+    </div>
+    <div class="ac-item">
+      <span class="ac-item-ico">📅</span>
+      <span>Présentez-vous <strong style="color:white">demain à 7h00</strong> à Cocody Riviera 3</span>
+    </div>
+    <div class="ac-item">
+      <span class="ac-item-ico">🛡️</span>
+      <span>Assurance activée pour toute la durée de la mission</span>
+    </div>
+    <div class="ac-item">
+      <span class="ac-item-ico">💳</span>
+      <span>Paiement débloqué à la validation du chantier</span>
+    </div>
+
+    <div class="pay-highlight">
+      <div class="pay-amount">36 000 FCFA</div>
+      <div class="pay-label">Paiement prévu via Carte Visa MyJob</div>
+    </div>
+  </div>
+
+  <!-- ===== HISTORIQUE PROFESSIONNEL ===== -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-ico">📊</div>
+      <div class="card-title">Mon historique</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-val">126</div>
+        <div class="stat-lbl">Missions réalisées</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val yellow">1 485 000</div>
+        <div class="stat-lbl">FCFA générés via MyJob</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val yellow">4,8<span style="font-size:14px;font-weight:600;color:var(--gray)">/5</span></div>
+        <div class="stat-lbl">Note moyenne</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val green">0</div>
+        <div class="stat-lbl">Incident sécurité</div>
+      </div>
+    </div>
+
+    <div class="level-bar-wrap">
+      <div class="level-header">
+        <div class="level-current">🏅 Niveau : Confirmé</div>
+        <div class="level-next">Prochaine étape : Expert</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="level-hint">
+        Encore <strong>24 missions</strong> pour atteindre le niveau Expert et débloquer de meilleures missions.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== NOTATION DU CHANTIER ===== -->
+  <div class="rating-wrap" id="ratingWrap">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-ico">⭐</div>
+        <div>
+          <div class="card-title">Noter le chantier</div>
+          <div style="font-size:12px;color:var(--gray);margin-top:2px">Mission terminée · Riviera 3</div>
+        </div>
+      </div>
+
+      <div class="criterion">
+        <div class="crit-lbl">💰 Respect du paiement</div>
+        <div class="stars-row" id="sr-pay">
+          <button class="star" onclick="rateStar('pay',1)">★</button>
+          <button class="star" onclick="rateStar('pay',2)">★</button>
+          <button class="star" onclick="rateStar('pay',3)">★</button>
+          <button class="star" onclick="rateStar('pay',4)">★</button>
+          <button class="star" onclick="rateStar('pay',5)">★</button>
+        </div>
+      </div>
+
+      <div class="criterion">
+        <div class="crit-lbl">🦺 Conditions de sécurité</div>
+        <div class="stars-row" id="sr-secu">
+          <button class="star" onclick="rateStar('secu',1)">★</button>
+          <button class="star" onclick="rateStar('secu',2)">★</button>
+          <button class="star" onclick="rateStar('secu',3)">★</button>
+          <button class="star" onclick="rateStar('secu',4)">★</button>
+          <button class="star" onclick="rateStar('secu',5)">★</button>
+        </div>
+      </div>
+
+      <div class="criterion">
+        <div class="crit-lbl">🤝 Respect humain</div>
+        <div class="stars-row" id="sr-resp">
+          <button class="star" onclick="rateStar('resp',1)">★</button>
+          <button class="star" onclick="rateStar('resp',2)">★</button>
+          <button class="star" onclick="rateStar('resp',3)">★</button>
+          <button class="star" onclick="rateStar('resp',4)">★</button>
+          <button class="star" onclick="rateStar('resp',5)">★</button>
+        </div>
+      </div>
+
+      <div class="criterion">
+        <div class="crit-lbl">📋 Clarté des consignes</div>
+        <div class="stars-row" id="sr-clar">
+          <button class="star" onclick="rateStar('clar',1)">★</button>
+          <button class="star" onclick="rateStar('clar',2)">★</button>
+          <button class="star" onclick="rateStar('clar',3)">★</button>
+          <button class="star" onclick="rateStar('clar',4)">★</button>
+          <button class="star" onclick="rateStar('clar',5)">★</button>
+        </div>
+      </div>
+
+      <button class="btn btn-y" id="rateBtn" onclick="submitRating()" style="margin-top:4px">
+        ✅ Noter le chantier
+      </button>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+</div>
+
+<!-- ====== NAV BAS ====== -->
+<div class="bottom-nav">
+  <div class="nav-btn active"><div class="nav-ico">🏠</div><div>Accueil</div></div>
+  <div class="nav-btn"><div class="nav-ico">📋</div><div>Missions</div></div>
+  <div class="nav-btn"><div class="nav-ico">💳</div><div>Ma carte</div></div>
+  <div class="nav-btn"><div class="nav-ico">👤</div><div>Profil</div></div>
+</div>
+
+<script>
+/* ======== ÉTAT ======== */
+const ratings = {};
+let missionAccepted = false;
+
+/* ======== ACCEPTER MISSION ======== */
+function acceptMission(btn) {
+  if (missionAccepted) return;
+  missionAccepted = true;
+
+  btn.disabled = true;
+  btn.innerHTML = '⏳ Confirmation…';
+
+  const refuseBtn = document.getElementById('refuseBtn');
+  refuseBtn.disabled = true;
+  refuseBtn.style.opacity = '0.4';
+
+  setTimeout(() => {
+    btn.innerHTML = '✅ Mission acceptée !';
+    btn.classList.add('done');
+
+    const confirm = document.getElementById('acceptConfirm');
+    confirm.classList.add('show');
+
+    /* Scroll vers la confirmation */
+    setTimeout(() => {
+      confirm.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 100);
+
+    /* Afficher la section notation après délai */
+    setTimeout(() => {
+      const rw = document.getElementById('ratingWrap');
+      rw.classList.add('show');
+    }, 2200);
+  }, 1200);
+}
+
+/* ======== REFUSER MISSION ======== */
+function refuseMission(btn) {
+  if (missionAccepted) return;
+
+  btn.textContent = '⏳ Refus…';
+  btn.disabled = true;
+
+  const acceptBtn = document.getElementById('acceptBtn');
+  acceptBtn.disabled = true;
+  acceptBtn.style.opacity = '0.4';
+
+  setTimeout(() => {
+    const card = document.getElementById('missionCard');
+    card.style.transition = 'opacity 0.4s, transform 0.4s';
+    card.style.opacity = '0';
+    card.style.transform = 'translateX(-20px)';
+
+    setTimeout(() => {
+      card.innerHTML = `
+        <div style="text-align:center;padding:20px 0;color:var(--gray)">
+          <div style="font-size:36px;margin-bottom:10px">✗</div>
+          <div style="font-size:15px;font-weight:700;color:var(--dark)">Mission refusée</div>
+          <div style="font-size:13px;margin-top:6px">Vous recevrez la prochaine disponibilité par SMS.</div>
+        </div>`;
+      card.style.opacity = '1';
+      card.style.transform = 'none';
+    }, 400);
+  }, 700);
+}
+
+/* ======== ÉTOILES ======== */
+function rateStar(crit, val) {
+  ratings[crit] = val;
+  const row = document.getElementById('sr-' + crit);
+  Array.from(row.children).forEach((s, i) => {
+    s.classList.toggle('lit', i < val);
+  });
+}
+
+/* ======== SOUMETTRE NOTE ======== */
+function submitRating() {
+  const btn = document.getElementById('rateBtn');
+  const filled = Object.keys(ratings).length;
+
+  if (filled < 4) {
+    btn.textContent = '⚠️ Veuillez noter tous les critères';
+    btn.style.cssText = 'background:#FC8181;color:white';
+    setTimeout(() => {
+      btn.textContent = '✅ Noter le chantier';
+      btn.style.cssText = '';
+    }, 2200);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Envoi de la note…';
+
+  setTimeout(() => {
+    btn.textContent = '🎉 Merci ! Chantier noté.';
+    btn.classList.replace('btn-y', 'btn-g');
+  }, 1000);
+}
+
+/* ======== ANIMATION BARRE DE NIVEAU ======== */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const fill = document.getElementById('progressFill');
+    if (fill) fill.style.width = '62%';
+  }, 600);
+});
+</script>
+</body>
+</html>
